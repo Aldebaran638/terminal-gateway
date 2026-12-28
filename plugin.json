@@ -1,0 +1,11 @@
+{
+  "id": "terminal",
+  "name": "终端",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "kind": "node-agent",
+  "entry": "src/terminal-host.ts",
+  "provides": ["tools:terminal", "ui:terminal-panel"],
+  "permissions": ["process:pty", "filesystem:workspace"],
+  "dataDir": "~/.pi-mobile/terminals"
+}
