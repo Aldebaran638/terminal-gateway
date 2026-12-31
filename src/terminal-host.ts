@@ -20,6 +20,8 @@ function serve(owner: Owner, directory: string) {
 	const hub = new WebSocketServer({ server, maxPayload: 1024 * 1024 });
 	const id = owner.sessionId;
 	const marker = activeMarker(owner.file, id);
+	const started = Date.now();
+	const sources = [import.meta.url, import.meta.resolve("./terminal-protocol.ts"), import.meta.resolve("@aldebaran638/pi-runtime")].map(file => new URL(file));
 	let stopping = false;
 	const terminals = new PersistentTerminals(changed);
 	let sent: ReturnType<typeof terminals.list> = [];
@@ -30,7 +32,8 @@ function serve(owner: Owner, directory: string) {
 		if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(frame));
 	}
 	function snapshot(ws: WebSocket) {
-		send(ws, { kind: "state", owner, list: terminals.list(id), results: terminals.completions(id) });
+		const stale = !terminals.active && sources.some(file => (fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0) > started);
+		send(ws, { kind: "state", owner, stale, list: terminals.list(id), results: terminals.completions(id) });
 	}
 	function clearIfSettled() {
 		// Keep the marker until every shell has exited AND all pending results are in session history.
@@ -59,6 +62,7 @@ function serve(owner: Owner, directory: string) {
 			for (const read of reads.values()) read.abort();
 		});
 		async function dispatch(seq: number, op: Operation) {
+			if (stopping) throw new Error("终端管家正在退役");
 			switch (op.kind) {
 				case "open": {
 					fs.mkdirSync(path.dirname(marker), { recursive: true, mode: 0o700 });
@@ -86,6 +90,7 @@ function serve(owner: Owner, directory: string) {
 				case "retire": {
 					// Only a worker with no live shell asks for this; shells would lose their PTY.
 					if (terminals.active) throw new Error("无法重建终端进程：仍有存活终端");
+					if (terminals.completions(id).length) throw new Error("终端仍有未确认的命令结果");
 					stopping = true;
 					fs.rmSync(marker, { force: true });
 					// 先把回答发回去再退场，否则工作进程只会看到连接断开。

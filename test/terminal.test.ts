@@ -108,11 +108,16 @@ test("终端宿主：启动、打开、执行、预览、关闭与退役", async
       await delay(100);
     }
     assert.ok(resultIds.length >= 1);
-    await request(4, { kind: "reported", ids: resultIds });
+    await assert.rejects(request(3, { kind: "retire" }), /存活终端/);
     assert.equal(frames.some((frame) => frame.kind === "state" && frame.list.some((item) => item.id === terminal.id)), true);
 
     await request(5, { kind: "close", id: terminal.id });
-    await request(6, { kind: "retire" });
+    await assert.rejects(request(6, { kind: "retire" }), /未确认/);
+    assert.equal(existsSync(activeMarker(file, owner.sessionId)), true);
+    await request(7, { kind: "reported", ids: resultIds });
+    assert.equal(existsSync(activeMarker(file, owner.sessionId)), false);
+    await request(8, { kind: "retire" });
+    await assert.rejects(request(9, { kind: "open", name: "late", description: "late", cwd: directory }), /退役/);
     await new Promise<void>((resolve) => {
       if (child.exitCode !== null) return resolve();
       child.once("exit", () => resolve());

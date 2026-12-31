@@ -1,0 +1,19 @@
+{
+  "id": "terminal", "publisher": "aldebaran", "name": "持久终端", "version": "0.1.0",
+  "protocol": { "min": 1, "max": 1 }, "dependencies": [], "data": { "version": 1 },
+  "service": {
+    "kind": "node-agent", "mode": "external", "transport": "socket", "runtime": "remote",
+    "realtime": true, "credentialRef": "terminal-token", "health": "/healthz"
+  },
+  "permissions": ["process:pty"],
+  "entries": [{ "id": "panel", "title": "终端", "slot": "composer", "page": "ui/terminal.html", "permissions": ["process:pty"] }],
+  "tools": [
+    { "id": "open", "description": "打开本会话的持久终端", "effect": "write", "permissions": ["process:pty"] },
+    { "id": "list", "description": "查看本会话的终端列表", "effect": "write", "permissions": ["process:pty"] },
+    { "id": "execute", "description": "在终端中运行命令", "effect": "write", "permissions": ["process:pty"] },
+    { "id": "read", "description": "读取终端输出", "effect": "write", "permissions": ["process:pty"] },
+    { "id": "write", "description": "向终端发送交互输入", "effect": "write", "permissions": ["process:pty"] },
+    { "id": "interrupt", "description": "中断运行中的命令", "effect": "write", "permissions": ["process:pty"] },
+    { "id": "close", "description": "关闭终端及子进程", "effect": "write", "permissions": ["process:pty"] }
+  ]
+}

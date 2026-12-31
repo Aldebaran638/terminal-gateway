@@ -28,6 +28,9 @@ export function activeMarker(file: string, sessionId: string) {
 	for (const part of [process.env.PI_MOBILE_WORKSPACE, process.env.PI_MOBILE_PORT, file, sessionId]) {
 		key.update(part ?? "").update("\0");
 	}
+	if (process.env.TERMINAL_GATEWAY_NODE?.startsWith("container:") && process.env.TERMINAL_GATEWAY_SOCKET) {
+		return path.join(path.dirname(process.env.TERMINAL_GATEWAY_SOCKET), `${key.digest("hex")}.active`);
+	}
 	return path.join(os.homedir(), ".pi-mobile", "terminals", key.digest("hex"));
 }
 
@@ -64,5 +67,5 @@ export const Operation = Type.Union([
 ]);
 export type Operation = Static<typeof Operation>;
 export const Request = Type.Object({ seq: Type.Integer(), op: Operation });
-export type Update = { kind: "state"; owner: Owner; list: TerminalInfo[]; results: TerminalCommandResult[] };
+export type Update = { kind: "state"; owner: Owner; stale?: boolean; list: TerminalInfo[]; results: TerminalCommandResult[] };
 export type Frame = Update | { kind: "reply"; seq: number; value?: unknown; error?: string };
